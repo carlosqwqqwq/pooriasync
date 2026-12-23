@@ -527,9 +527,9 @@ namespace pooriayousefi::cpu_bound
 
         void decrement_active() noexcept
         {
-            if (active_count_.fetch_sub(1, std::memory_order_acq_rel) == 1)
+            if (active_count_.fetch_sub(1, std::memory_order_seq_cst) == 1)
             {
-                auto w = waiter_.exchange(nullptr, std::memory_order_acq_rel);
+                auto w = waiter_.exchange(nullptr, std::memory_order_seq_cst);
                 if (w)
                 {
                     w.resume();
@@ -594,13 +594,13 @@ namespace pooriayousefi::cpu_bound
 
             void await_suspend(std::coroutine_handle<> h) const
             {
-                group->waiter_.store(h, std::memory_order_release);
+                group->waiter_.store(h, std::memory_order_seq_cst);
 
                 // Re-check after storing — avoids lost wakeup.
-                if (group->active_count_.load(std::memory_order_acquire) == 0)
+                if (group->active_count_.load(std::memory_order_seq_cst) == 0)
                 {
                     if (auto w = group->waiter_.exchange(nullptr,
-                                                          std::memory_order_acq_rel))
+                                                          std::memory_order_seq_cst))
                     {
                         w.resume();
                     }
